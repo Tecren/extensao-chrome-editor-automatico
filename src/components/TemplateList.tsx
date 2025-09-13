@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Template } from '../types';
+import UserManager from './UserManager';
 
 interface TemplateListProps {
   templates: Template[];
@@ -7,11 +8,21 @@ interface TemplateListProps {
 }
 
 const TemplateList: React.FC<TemplateListProps> = ({ templates, onTemplateSelect }) => {
+  const [managingUsers, setManagingUsers] = useState(false);
+
+  if (managingUsers) {
+    return <UserManager onBack={() => setManagingUsers(false)} />;
+  }
+
   return (
     <div className="template-list">
       <div className="header">
         <h2>Modelos de Documento</h2>
         <p>Selecione um modelo para começar</p>
+        <button className="user-icon" onClick={() => setManagingUsers(true)}>
+          <img src="/imagens/user.png" alt="Usuários" className="user-icon-img" />
+          Usuários
+        </button>
       </div>
       
       <div className="templates">
@@ -51,4 +62,3 @@ const TemplateList: React.FC<TemplateListProps> = ({ templates, onTemplateSelect
 };
 
 export default TemplateList;
-

@@ -1,3 +1,5 @@
+import { DEFAULT_EMPLOYEES } from '../types/index';
+
 interface ExtensionState {
   selectedTemplate: any;
   filledFields: Record<string, string>;
@@ -135,7 +137,7 @@ chrome.runtime.onInstalled.addListener(() => {
       selectedTemplate: null,
       filledFields: {},
       isEditing: false,
-      employees: [],
+      employees: DEFAULT_EMPLOYEES,
       selectedEmployee: null
     }
   });

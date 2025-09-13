@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Template, Employee } from '../types';
 import { gerarDataPorExtenso } from '../utils/formatters';
 import { formatCPF } from '../utils/formatCPF';
@@ -16,14 +16,29 @@ interface SignatureSelectorProps {
   const SignatureSelector: React.FC<SignatureSelectorProps> = ({
     template,
     filledFields,
-    employees,
+    employees: defaultEmployees,
     selectedEmployee,
     onEmployeeSelect,
     onFinish,
     onBack
   }) => {
-  const hasFuncionarioField = template.fields.some(field => field.id === 'funcionario');
+    
+  const [employees, setEmployees] = useState<Employee[]>(defaultEmployees);
 
+  useEffect(() => {
+    chrome.storage.local.get(['employees'], (result) => {
+      let storedEmployees: Employee[] = Array.isArray(result.employees) ? result.employees : [];
+      const combined = [...defaultEmployees];
+      storedEmployees.forEach(emp => {
+        if (!combined.some(e => e.id === emp.id)) {
+          combined.push(emp);
+        }
+      });
+      setEmployees(combined);
+    });
+  }, [defaultEmployees]);
+
+  const hasFuncionarioField = template.fields.some(field => field.id === 'funcionario');
 
   const gerarConteudoPreenchido = (): string => {
     let content = typeof template.content === 'string' ? template.content : '';

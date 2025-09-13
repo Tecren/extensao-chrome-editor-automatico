@@ -10,6 +10,7 @@ import './styles/signatureSelector.css';
 import './styles/templatePreview.css';
 import './styles/templateEditor.css';
 import './styles/TemplateList.css';
+import './styles/UserManager.css';
 
 const root = ReactDOM.createRoot(
   document.getElementById('root') as HTMLElement
