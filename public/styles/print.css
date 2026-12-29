@@ -1,0 +1,37 @@
+.model-document { font-family: Arial, sans-serif; color: #000000; line-height: 1.5; font-size: 14px; }
+.model-document p { margin: 0 0 8px; line-height: 1.5; }
+.model-document p:last-child { margin-bottom: 0; }
+.model-document h1, .model-document h2, .model-document h3 { margin: 0 0 8px; }
+.model-document ul, .model-document ol { padding-left: 1.5em; margin: 0 0 8px; }
+.model-document blockquote { border-left: 4px solid #6b82ea; margin: 0 0 8px; padding-left: 12px; color: rgba(0,0,0,0.75); }
+.model-document a { color: #6b82ea; text-decoration: underline; }
+.model-document .ql-align-center { text-align: center; }
+.model-document .ql-align-right { text-align: right; }
+.model-document .ql-align-justify { text-align: justify; }
+.model-document .ql-indent-1 { padding-left: 3em; }
+.model-document .ql-indent-2 { padding-left: 6em; }
+.model-document .ql-indent-3 { padding-left: 9em; }
+.model-document .ql-indent-4 { padding-left: 12em; }
+.model-document .ql-indent-5 { padding-left: 15em; }
+.model-document .ql-indent-6 { padding-left: 18em; }
+.model-document .ql-indent-7 { padding-left: 21em; }
+.model-document .ql-indent-8 { padding-left: 24em; }
+.model-document .ql-font-arial { font-family: Arial, sans-serif; }
+.model-document .ql-font-georgia { font-family: Georgia, serif; }
+.model-document .ql-font-times-new-roman { font-family: 'Times New Roman', serif; }
+.model-document .ql-font-courier-new { font-family: 'Courier New', monospace; }
+.model-document .ql-font-verdana { font-family: Verdana, sans-serif; }
+.model-document .ql-font-trebuchet-ms { font-family: 'Trebuchet MS', sans-serif; }
+.model-document .document-layout { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.model-document .document-layout thead { display: table-header-group; }
+.model-document .document-layout tfoot { display: table-footer-group; }
+.model-document .document-layout td { padding: 0; vertical-align: top; }
+.model-document .document-header { padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid rgba(107, 130, 234, 0.3); }
+.model-document .document-footer { padding-top: 10px; margin-top: 10px; border-top: 1px solid rgba(107, 130, 234, 0.3); }
+@page { margin: 18mm 16mm; }
+@media print {
+  body { margin: 0; }
+  .model-document { padding: 0; }
+  .model-document .document-layout thead { display: table-header-group; }
+  .model-document .document-layout tfoot { display: table-footer-group; }
+}

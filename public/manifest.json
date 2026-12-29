@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "Editor Automático de Modelos",
+  "version": "1.0.0",
+  "description": "Preencha modelos de documentos com campos configuráveis e texto capturado.",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Editor Automático de Modelos"
+  },
+  "icons": {
+    "16": "icons/16x16.png",
+    "32": "icons/32x32.png",
+    "48": "icons/48x48.png",
+    "128": "icons/128x128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": ["storage", "activeTab", "scripting"],
+  "host_permissions": ["<all_urls>"],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_page": "options.html",
+  "web_accessible_resources": [
+    {
+      "resources": ["styles/print.css"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

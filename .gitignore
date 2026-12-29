@@ -59,9 +59,6 @@ jspm_packages/
 
 .nuxt
 
-.cache/
-public
-
 .out
 .storybook-out
 
