@@ -99,31 +99,33 @@ npm run build
 
 <table>
   <tr>
-    <td align="center">
+    <td colspan="2" align="center">
       <strong>Employee registration</strong><br>
       <img src="public/images/tela_funcionarios.png" alt="Employee registration screen"><br>
       Register the employees who can sign generated documents.
     </td>
-    <td align="center">
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
       <strong>Custom fields</strong><br>
       <img src="public/images/tela_campos.png" alt="Custom field management screen"><br>
       Create fields and generate the placeholders used in templates.
     </td>
   </tr>
   <tr>
-    <td align="center">
+    <td colspan="2" align="center">
       <strong>Document templates</strong><br>
       <img src="public/images/tela_modelos.png" alt="Document template editor screen"><br>
       Compose formatted templates and insert placeholders at the cursor.
     </td>
+  </tr>
+  <tr>
     <td align="center">
       <strong>Extension popup</strong><br>
       <img src="public/images/extensao_1.png" alt="Extension popup screen"><br>
       Browse available templates and open the configuration page.
     </td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center">
+    <td align="center">
       <strong>Popup document view</strong><br>
       <img src="public/images/extensao_2.png" alt="Popup document review screen"><br>
       Preview a template, start filling it, or review and print the finished document.
