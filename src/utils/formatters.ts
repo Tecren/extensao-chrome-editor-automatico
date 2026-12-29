@@ -1,15 +1,9 @@
-export function gerarDataPorExtenso(): string {
-  const hoje = new Date();
-  const dia = hoje.getDate();
-  const ano = hoje.getFullYear();
-
-  const meses = [
-    'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
-    'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'
-  ];
-  const mes = meses[hoje.getMonth()];
-
-  return `${dia} de ${mes} de ${ano}`;
+export function formatDateLong(value?: string): string {
+  const date = value ? new Date(value) : new Date();
+  const safeDate = Number.isNaN(date.getTime()) ? new Date() : date;
+  return new Intl.DateTimeFormat('pt-BR', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  }).format(safeDate);
 }
-
-

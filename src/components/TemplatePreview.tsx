@@ -1,70 +1,60 @@
 import React from 'react';
-import { Template } from '../types';
+import { Template, TemplateField } from '../types';
+import { getFieldPlaceholder, renderTemplateHtml, sanitizeRenderedHtml } from '../utils/templateRenderer';
+import backIcon from '../assets/icons/back.svg';
 
-interface TemplatePreviewProps {
+interface Props {
   template: Template;
-  onStartEditing: () => void;
+  fields: TemplateField[];
   onBack: () => void;
+  onStart: () => void;
 }
 
-function sanitizeTemplate(content: string) {
-  const div = document.createElement('div');
-  div.innerHTML = content;
-
-  div.querySelectorAll('img, style').forEach((el) => el.remove());
-
-  div.querySelectorAll('*').forEach((el) => {
-    el.removeAttribute('style');
-    el.removeAttribute('class');
-  });
-
-  return div.innerHTML;
-}
-
-const TemplatePreview: React.FC<TemplatePreviewProps> = ({
-  template,
-  onStartEditing,
-  onBack,
-}) => {
+const TemplatePreview: React.FC<Props> = ({ template, fields, onBack, onStart }) => {
   return (
-    <div className="template-preview">
-      <div className="header">
-        <button className="back-button" onClick={onBack}>
-          ← Voltar
-        </button>
-        <h2>{template.name}</h2>
-      </div>
-
-      <div className="preview-content">
-        <div className="preview-document" dangerouslySetInnerHTML={{ __html: sanitizeTemplate(template.content) }}></div>
-
-        <div className="fields-info">
-          <h3>Campos para Preenchimento:</h3>
-          <div className="fields-list">
-            {template.fields.map((field) => (
-              <div key={field.id} className="field-item">
-                <span className="field-name">{field.name}</span>
-                <span className="field-shortcut">{field.shortcut}</span>
-              </div>
-            ))}
-          </div>
+    <div className="panel">
+      <div className="panel-header">
+        <div className="panel-header-main">
+          <button className="back-button" onClick={onBack} aria-label="Voltar">
+            <span className="back-icon-mask" style={{ maskImage: `url(${backIcon})`, WebkitMaskImage: `url(${backIcon})` }} aria-hidden="true" />
+            <span>Voltar</span>
+          </button>
+          <h2 className="template-detail-title">{template.name}</h2>
+          <p className="template-detail-description">{template.description || 'Revise o modelo antes de iniciar o preenchimento.'}</p>
         </div>
       </div>
 
-      <div className="actions">
-        <button className="edit-button" onClick={onStartEditing}>
-          Editar
-        </button>
+      <div className="section">
+        <h3 className="section-title">Pré-visualização do Modelo</h3>
+        <div className="preview-box" dangerouslySetInnerHTML={{ __html: sanitizeRenderedHtml(renderTemplateHtml(template, fields, {}, '')) }} />
       </div>
 
-      <div className="instructions">
-        <h4>Como usar:</h4>
-        <ol>
-          <li>Clique em "Editar" para começar</li>
-          <li>Selecione texto em qualquer página</li>
-          <li>Use os atalhos ou o botão direito do mouse para preencher os campos</li>
-          <li>Volte aqui para assinar o documento</li>
-        </ol>
+      <div className="section">
+        <h3 className="section-title">Campos</h3>
+        <div className="card">
+          {fields.length === 0 ? (
+            <p className="muted">Nenhum campo está associado a este modelo.</p>
+          ) : (
+            <div className="field-list">
+              {fields.map((field) => (
+                <div key={field.id} className="field-row">
+                  <span className="field-name">{field.label}</span>
+                  <span className="field-value">{getFieldPlaceholder(field)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="section toolbar">
+        <button className="primary-button" onClick={onStart} disabled={fields.length === 0}>Iniciar Preenchimento</button>
+      </div>
+
+      <div className="section">
+        <div className="notice">
+          Após iniciar, selecione um texto em qualquer página da web e pressione <strong>Ctrl + botão direito mouse</strong> para escolher o campo que receberá o valor.
+        </div>
       </div>
     </div>
   );

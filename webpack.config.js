@@ -5,12 +5,14 @@ const CopyWebpackPlugin = require('copy-webpack-plugin');
 module.exports = {
   entry: {
     popup: './src/popup.tsx',
+    options: './src/options.tsx',
     background: './src/scripts/background.ts',
     content: './src/scripts/content.ts'
   },
   output: {
     path: path.resolve(__dirname, 'dist'),
     filename: '[name].js',
+    charset: true,
     clean: true
   },
   module: {
@@ -23,6 +25,10 @@ module.exports = {
       {
         test: /\.css$/i,
         use: ['style-loader', 'css-loader']
+      },
+      {
+        test: /\.(png|jpg|jpeg|gif|svg)$/i,
+        type: 'asset/resource'
       }
     ]
   },
@@ -35,29 +41,25 @@ module.exports = {
       filename: 'popup.html',
       chunks: ['popup']
     }),
+    new HtmlWebpackPlugin({
+      template: './src/options.html',
+      filename: 'options.html',
+      chunks: ['options']
+    }),
     new CopyWebpackPlugin({
       patterns: [
         {
           from: 'public',
-          to: '.',
-          globOptions: {
-            ignore: ['**/popup.html']
-          }
+          to: '.'
         }
       ]
     })
   ],
   optimization: {
     splitChunks: {
-      chunks: 'all',
-      cacheGroups: {
-        vendor: {
-          test: /[\\/]node_modules[\\/]/,
-          name: 'vendors',
-          chunks: 'all'
-        }
+      chunks(chunk) {
+        return chunk.name !== 'background' && chunk.name !== 'content';
       }
     }
   }
 };
-

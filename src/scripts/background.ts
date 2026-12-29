@@ -1,151 +1,77 @@
-import { DEFAULT_EMPLOYEES } from '../types/index';
+import { getAppData, getTemplateFields, setAppData } from '../utils/storage';
+import { FILLABLE_FIELD_TYPES } from '../utils/shared';
 
-interface ExtensionState {
-  selectedTemplate: any;
-  filledFields: Record<string, string>;
-  isEditing: boolean;
-  employees: any[];
-  selectedEmployee: any;
-}
-
-const COMMAND_TO_FIELD_MAP: Record<string, string> = {
-  'fill-field-1': 'nome',
-  'fill-field-2': 'cpf',
-  'fill-field-3': 'documento',
+const getActiveConfig = async () => {
+  const data = await getAppData();
+  const template = data.templates.find((t) => t.id === data.state.selectedTemplateId) || null;
+  const fields = template ? getTemplateFields(data, template) : [];
+  return { data, template, fields };
 };
 
-chrome.commands.onCommand.addListener(async (command) => {
-  console.log('Comando recebido:', command);
-  
-  const fieldId = COMMAND_TO_FIELD_MAP[command];
-  if (!fieldId) return;
-
-  try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab.id) return;
-
-    const result = await chrome.storage.local.get(['extensionState']);
-    const state: ExtensionState = result.extensionState;
-    
-    if (!state || !state.isEditing || !state.selectedTemplate) {
-      console.log('Não está em modo de edição ou template não selecionado');
-      return;
-    }
-
-    chrome.tabs.sendMessage(tab.id, {
-      type: 'GET_SELECTED_TEXT',
-      fieldId: fieldId
-    });
-
-  } catch (error) {
-    console.error('Erro ao processar comando:', error);
+chrome.runtime.onInstalled.addListener(async () => {
+  const data = await getAppData();
+  if (!data.settings.configured) {
+    await chrome.runtime.openOptionsPage();
   }
 });
 
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  console.log('Mensagem recebida no background:', message);
-
-  if (message.action === 'openExtensionPopup') {
-    chrome.runtime.openOptionsPage();
-  }
-
-  switch (message.type) {
-    case 'FILL_FIELD':
-      handleFillField(message.payload);
-      break;
-    
-    case 'GET_STATE':
-      chrome.storage.local.get(['extensionState'], (result) => {
-        sendResponse(result.extensionState || null);
-      });
-      return true;
-    
-    case 'UPDATE_STATE':
-      chrome.storage.local.set({ extensionState: message.payload });
-      break;
-  }
-});
-
-async function handleFillField(payload: { fieldId: string; text: string }) {
-  try {
-    const { fieldId, text } = payload;
-
-    const result = await chrome.storage.local.get(['extensionState']);
-    const state: ExtensionState = result.extensionState || {};
-
-    if (!state.selectedTemplate) {
-      console.error('Nenhum template selecionado');
-      return;
-    }
-
-    const matchingFields = state.selectedTemplate.fields.filter(
-      (field: any) => field.id === fieldId
-    );
-
-    const updatedFields = { ...state.filledFields };
-    matchingFields.forEach((field: any) => {
-      if (field.id === 'processo') {
-        const currentValue = updatedFields[field.id] || '';
-        const values = currentValue ? currentValue.split(',').map(v => v.trim()) : [];
-
-        if (!values.includes(text.trim())) {
-          values.push(text.trim());
-        }
-
-        updatedFields[field.id] = values.join(', ');
-      } else {
-        updatedFields[field.id] = text.trim();
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  (async () => {
+    switch (message.type) {
+      case 'GET_RUNTIME_CONFIG': {
+        const { data, fields } = await getActiveConfig();
+        sendResponse({
+          isEditing: data.state.isEditing,
+          selectedTemplateId: data.state.selectedTemplateId,
+          fields: fields.filter((field) => FILLABLE_FIELD_TYPES.includes(field.type))
+        });
+        break;
       }
-    });
-
-    const updatedState = {
-      ...state,
-      filledFields: updatedFields
-    };
-
-    await chrome.storage.local.set({ extensionState: updatedState });
-
-    console.log(`Campo ${fieldId} preenchido com: ${text}`);
-
-    chrome.notifications.create({
-      type: 'basic',
-      iconUrl: 'icons/icon48.png',
-      title: 'Campo Preenchido',
-      message: `${getFieldName(fieldId)}: ${text.substring(0, 50)}${text.length > 50 ? '...' : ''}`
-    });
-
-  } catch (error) {
-    console.error('Erro ao preencher campo:', error);
-  }
-}
-
-function getFieldName(fieldId: string): string {
-  const fieldNames: Record<string, string> = {
-    'nome': 'Nome',
-    'cpf': 'CPF',
-    'documento': 'Documento',
-  };
-  
-  return fieldNames[fieldId] || fieldId;
-}
-
-chrome.runtime.onInstalled.addListener(() => {
-  console.log('Extensão instalada');
-  
-  chrome.storage.local.set({
-    extensionState: {
-      selectedTemplate: null,
-      filledFields: {},
-      isEditing: false,
-      employees: DEFAULT_EMPLOYEES,
-      selectedEmployee: null
+      case 'FILL_FIELD': {
+        const ok = await handleFillField(message.payload.fieldId, message.payload.text);
+        sendResponse({ ok });
+        break;
+      }
+      case 'UPDATE_STATE': {
+        const data = await getAppData();
+        const next = { ...data, state: { ...data.state, ...message.payload } };
+        await setAppData(next);
+        sendResponse({ ok: true });
+        break;
+      }
+      case 'OPEN_OPTIONS': {
+        await chrome.runtime.openOptionsPage();
+        sendResponse({ ok: true });
+        break;
+      }
+      default:
+        sendResponse({ ok: false });
     }
-  });
+  })();
+  return true;
 });
 
-chrome.runtime.onStartup.addListener(() => {
-  console.log('Extensão iniciada');
-});
+async function handleFillField(fieldId: string, text: string): Promise<boolean> {
+  const data = await getAppData();
+  if (!data.state.isEditing || !data.state.selectedTemplateId) return false;
+  const template = data.templates.find((t) => t.id === data.state.selectedTemplateId);
+  if (!template || !template.fieldIds.includes(fieldId)) return false;
+  const field = data.fields.find((f) => f.id === fieldId);
+  if (!field || !FILLABLE_FIELD_TYPES.includes(field.type)) return false;
+  const cleanText = (text || '').trim();
+  if (!cleanText) return false;
+
+  const nextFilled = { ...data.state.filledFields };
+  if (field.appendMode) {
+    const values = (nextFilled[fieldId] || '').split(',').map((v) => v.trim()).filter(Boolean);
+    if (!values.includes(cleanText)) values.push(cleanText);
+    nextFilled[fieldId] = values.join(', ');
+  } else {
+    nextFilled[fieldId] = cleanText;
+  }
+
+  await setAppData({ ...data, state: { ...data.state, filledFields: nextFilled } });
+  return true;
+}
 
 export {};
-

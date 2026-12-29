@@ -1,211 +1,128 @@
-import React, { useEffect, useState } from 'react';
-import { Template, Employee } from '../types';
-import { gerarDataPorExtenso } from '../utils/formatters';
-import { formatCPF } from '../utils/formatCPF';
+import React from 'react';
+import { Employee, Template, TemplateField } from '../types';
+import { getFieldPlaceholder, isTemplateComplete, renderTemplateHtml, sanitizeRenderedHtml } from '../utils/templateRenderer';
+import { notify } from '../utils/notifications';
+import backIcon from '../assets/icons/back.svg';
 
-interface SignatureSelectorProps {
+interface Props {
   template: Template;
+  fields: TemplateField[];
   filledFields: Record<string, string>;
   employees: Employee[];
   selectedEmployee: Employee | null;
-  onEmployeeSelect: (employee: Employee) => void;
+  onSelectEmployee: (employeeId: string) => void;
   onFinish: () => void;
   onBack: () => void;
 }
 
-  const SignatureSelector: React.FC<SignatureSelectorProps> = ({
-    template,
-    filledFields,
-    employees: defaultEmployees,
-    selectedEmployee,
-    onEmployeeSelect,
-    onFinish,
-    onBack
-  }) => {
-    
-  const [employees, setEmployees] = useState<Employee[]>(defaultEmployees);
+const SignatureSelector: React.FC<Props> = ({
+  template,
+  fields,
+  filledFields,
+  employees,
+  selectedEmployee,
+  onSelectEmployee,
+  onFinish,
+  onBack
+}) => {
+  const employeeField = fields.find((f) => f.type === 'employee');
+  const complete = isTemplateComplete(fields, filledFields, selectedEmployee?.id || null);
+  const rendered = renderTemplateHtml(template, fields, filledFields, selectedEmployee?.name);
 
-  useEffect(() => {
-    chrome.storage.local.get(['employees'], (result) => {
-      let storedEmployees: Employee[] = Array.isArray(result.employees) ? result.employees : [];
-      const combined = [...defaultEmployees];
-      storedEmployees.forEach(emp => {
-        if (!combined.some(e => e.id === emp.id)) {
-          combined.push(emp);
-        }
-      });
-      setEmployees(combined);
-    });
-  }, [defaultEmployees]);
-
-  const hasFuncionarioField = template.fields.some(field => field.id === 'funcionario');
-
-  const gerarConteudoPreenchido = (): string => {
-    let content = typeof template.content === 'string' ? template.content : '';
-    template.fields.forEach(field => {
-      let value = field.placeholder;
-      if (field.id === 'funcionario' && selectedEmployee) {
-        value = selectedEmployee.name;
-      } else if (field.id === 'data') {
-        value = gerarDataPorExtenso();
-      } else if (field.id === 'cpf') {
-        const rawCPF = filledFields[field.id];
-        value = rawCPF ? formatCPF(rawCPF) : field.placeholder;
-      } else if (filledFields[field.id]) {
-        value = filledFields[field.id];
-      }
-      if (field.placeholder && typeof value === 'string') {
-        content = content.replace(new RegExp(field.placeholder, 'g'), value);
-      }
-    });
-    return content;
-  };
-
-  const isDocumentComplete = () => {
-    return template.fields
-      .filter(field => field.id !== 'funcionario' && field.id !== 'data')
-      .every(field => filledFields[field.id]);
-  };
-
-  const escapeHtml = (unsafe?: string) => {
-    if (!unsafe) return '';
-    return unsafe
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
-  };
-
-  const sanitizeTemplate = (content: string) => {
-    const div = document.createElement('div');
-    div.innerHTML = content;
-
-    div.querySelectorAll('img').forEach((el) => el.remove());
-    div.querySelectorAll('style').forEach((el) => el.remove());
-
-    div.querySelectorAll('*').forEach((el) => {
-      el.removeAttribute('style');
-      el.removeAttribute('class');
-    });
-
-    return div.innerHTML;
-  };
-
-  const handleFinish = () => {
-    const printWindow = window.open('', '', 'width=1000,height=800');
-    const content = gerarConteudoPreenchido();
-
-    if (printWindow) {
-      printWindow.document.write(`
-        <html>
-          <head>
-            <title>Documento Detran</title>
-            <link rel="stylesheet" type="text/css" href="${window.location.origin}/styles/print.css">
-          </head>
-          <body>
-            <div class="modelo-impressao">
-              ${content}
-            </div>
-          </body>
-        </html>
-      `);
-      printWindow.document.close();
-
-      printWindow.onload = () => {
-        printWindow.focus();
-        printWindow.print();
-        printWindow.close();
-        onFinish();
-      };
-    } else {
-      alert('Não foi possível abrir a janela de impressão.');
+  const handlePrint = () => {
+    const printWindow = window.open('', '_blank', 'width=1000,height=800');
+    if (!printWindow) {
+      notify('Não foi possível abrir a janela de impressão.', 'error');
+      return;
     }
+    const cssUrl = chrome.runtime.getURL('styles/print.css');
+    const safeRendered = sanitizeRenderedHtml(rendered);
+    printWindow.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${template.name}</title><link rel="stylesheet" href="${cssUrl}" /></head><body>${safeRendered}</body></html>`);
+    printWindow.document.close();
+    printWindow.focus();
+    setTimeout(() => {
+      printWindow.print();
+      onFinish();
+    }, 400);
   };
-
 
   return (
-    <div className="signature-selector">
-      <div className="header">
-        <button className="back-button" onClick={onBack}>
-          ← Voltar
-        </button>
-        <h2>Finalizar Documento</h2>
+    <div className="panel">
+      <div className="panel-header">
+        <div className="panel-header-main">
+          <button className="back-button" onClick={onBack} aria-label="Voltar">
+            <span className="back-icon-mask" style={{ maskImage: `url(${backIcon})`, WebkitMaskImage: `url(${backIcon})` }} aria-hidden="true" />
+            <span>Voltar</span>
+          </button>
+          <h2 className="template-detail-title">Revisar e Finalizar</h2>
+          <p className="template-detail-description">Confira o documento preenchido e gere a versão final.</p>
+        </div>
       </div>
 
-      <div className="document-final">
-        <h3>Documento Preenchido:</h3>
-        <div className="preview-document" dangerouslySetInnerHTML={{ __html: sanitizeTemplate(gerarConteudoPreenchido())}} />
+      <div className="section">
+        <h3 className="section-title">Pré-visualização do Documento</h3>
+        <div className="preview-box" dangerouslySetInnerHTML={{ __html: sanitizeRenderedHtml(rendered) }} />
       </div>
 
-      {!isDocumentComplete() && (
-        <div className="incomplete-warning">
-          <p>⚠️ Alguns campos ainda não foram preenchidos. Volte para completar todos os campos antes de assinar.</p>
+      {!complete && (
+        <div className="section">
+          <div className="notice">Alguns campos obrigatórios ainda não foram preenchidos. Você pode voltar e continuar capturando o texto.</div>
         </div>
       )}
 
-      {isDocumentComplete() && hasFuncionarioField && (
-        <div className="signature-section">
-          <h3>Selecionar Funcionário Responsável:</h3>
-          <div className="employees-list">
-            {employees.map((employee) => (
-              <div
-                key={employee.id}
-                className={`employee-item ${selectedEmployee?.id === employee.id ? 'selected' : ''}`}
-                onClick={() => onEmployeeSelect(employee)}
-                style={{
-                  border: '2px solid',
-                  borderColor: selectedEmployee?.id === employee.id ? '#667eea' : '#ccc',
-                  cursor: 'pointer',
-                  padding: '16px',
-                  fontSize: '16px',
-                  marginBottom: '8px'
-                }}
-              >
-                <div className="employee-info">
-                  <span className="employee-name">{employee.name}</span><br />
-                  <span className="employee-position">{employee.position}</span>
-                </div>
-                <div className="selection-indicator">
-                  {selectedEmployee?.id === employee.id ? '✓' : '○'}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {selectedEmployee && (
-            <div className="signature-confirmation">
-              <p>Funcionário selecionado: <strong>{selectedEmployee.name}</strong></p>
-              <button className="finish-button" onClick={handleFinish}>
-                Finalizar Documento
-              </button>
+      {employeeField && (
+        <div className="section">
+          <h3 className="section-title">Responsável pela Assinatura</h3>
+          {employees.length === 0 ? (
+            <div className="empty-state">
+              <h3>Nenhum funcionário cadastrado</h3>
+              <p>Adicione funcionários nas configurações para assinar este documento.</p>
+            </div>
+          ) : (
+            <div className="card-list">
+              {employees.map((employee) => (
+                <label key={employee.id} className={`card clickable ${selectedEmployee?.id === employee.id ? 'active' : ''}`} style={{ borderColor: selectedEmployee?.id === employee.id ? '#6b82ea' : undefined, background: selectedEmployee?.id === employee.id ? '#f8f8ff' : undefined }}>
+                  <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                    <input
+                      type="radio"
+                      name="employee"
+                      checked={selectedEmployee?.id === employee.id}
+                      onChange={() => onSelectEmployee(employee.id)}
+                      style={{ marginTop: 4, accentColor: '#6b82ea' }}
+                    />
+                    <div>
+                      <div className="card-title">{employee.name}</div>
+                      {employee.position && <div className="card-subtitle">{employee.position}</div>}
+                    </div>
+                  </div>
+                </label>
+              ))}
             </div>
           )}
         </div>
       )}
 
-      {isDocumentComplete() && !hasFuncionarioField && (
-        <div className="signature-confirmation">
-          <button className="finish-button" onClick={handleFinish}>
-            Finalizar Documento
-          </button>
+      <div className="section">
+        <h3 className="section-title">Resumo dos campos</h3>
+        <div className="card">
+          <div className="field-list">
+            {fields.map((field) => {
+              let value = filledFields[field.id] || '';
+              if (field.type === 'employee') value = selectedEmployee?.name || value;
+              if (field.type === 'date' && !value) value = 'Data atual (automática)';
+              return (
+                <div key={field.id} className="field-row">
+                  <span className="field-name">{field.label}</span>
+                  <span className="field-value">{value || getFieldPlaceholder(field)}</span>
+                </div>
+              );
+            })}
+          </div>
         </div>
-      )}
+      </div>
 
-      <div className="document-summary">
-        <h4>Resumo do Documento:</h4>
-        <div className="summary-fields">
-          {template.fields.map((field) => (
-            <div key={field.id} className="summary-field">
-              <span className="field-label">{field.name}:</span>
-              <span className="field-value">
-                {field.id === 'funcionario'
-                  ? selectedEmployee?.name || 'Não preenchido'
-                  : field.id === 'data'
-                  ? gerarDataPorExtenso()
-                  : filledFields[field.id] || 'Não preenchido'}
-              </span>
-            </div>
-          ))}
-        </div>
+      <div className="section toolbar">
+        <button className="primary-button" onClick={handlePrint} disabled={!complete || (Boolean(employeeField) && !selectedEmployee)}>Finalizar e Imprimir</button>
       </div>
     </div>
   );

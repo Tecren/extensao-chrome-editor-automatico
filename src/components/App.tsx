@@ -1,189 +1,162 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import TemplateList from './TemplateList';
 import TemplatePreview from './TemplatePreview';
-import TemplateEditor from './TemplateEditor';
 import SignatureSelector from './SignatureSelector';
-import { Template, ExtensionState, DEFAULT_TEMPLATES, DEFAULT_EMPLOYEES } from '../types';
+import { NotificationToaster } from './NotificationToaster';
+import { AppData, DEFAULT_DATA, Template } from '../types';
+import { getAppData, setAppData } from '../utils/storage';
+
+type View = 'list' | 'preview' | 'signature';
 
 const App: React.FC = () => {
-  const [state, setState] = useState<ExtensionState>({
-    selectedTemplate: null,
-    filledFields: {},
-    isEditing: false,
-    employees: DEFAULT_EMPLOYEES,
-    selectedEmployee: null
-  });
+  const [data, setData] = useState<AppData>(DEFAULT_DATA);
+  const [view, setView] = useState<View>('list');
+  const [loaded, setLoaded] = useState(false);
 
-  const [currentView, setCurrentView] = useState<'list' | 'preview' | 'editor' | 'signature'>('list');
-
-  useEffect(() => {
-    chrome.storage.local.get(['extensionState'], (result) => {
-      let savedState = result.extensionState;
-
-      if (savedState) {
-        if (!savedState.employees || savedState.employees.length === 0) {
-          savedState.employees = DEFAULT_EMPLOYEES;
-        }
-
-        setState(savedState);
-
-        if (savedState.selectedTemplate) {
-          const hasFilledFields = Object.keys(savedState.filledFields).length > 0;
-          if (hasFilledFields) {
-            setCurrentView('signature');
-          } else {
-            setCurrentView('preview');
-          }
-        }
-      }
-    });
-  }, []);
+  const refresh = async () => {
+    const next = await getAppData();
+    setData(next);
+    if (!next.settings.configured) {
+      await chrome.runtime.sendMessage({ type: 'OPEN_OPTIONS' });
+    }
+    if (next.state.selectedTemplateId) {
+      const hasValues = Object.keys(next.state.filledFields || {}).length > 0;
+      setView(hasValues ? 'signature' : 'preview');
+    } else {
+      setView('list');
+    }
+    setLoaded(true);
+  };
 
   useEffect(() => {
-    const listener = (changes: any, areaName: string) => {
-      if (areaName === 'local' && changes.extensionState) {
-        const newState = changes.extensionState.newValue;
-        console.log("Storage atualizado:", newState);
-        setState(newState);
+    refresh();
+    const listener = (changes: { [key: string]: chrome.storage.StorageChange }, areaName: string) => {
+      if (areaName === 'local' && changes.appData) {
+        refresh();
       }
     };
-
     chrome.storage.onChanged.addListener(listener);
-
-    return () => {
-      chrome.storage.onChanged.removeListener(listener);
-    };
+    return () => chrome.storage.onChanged.removeListener(listener);
   }, []);
 
-  const saveState = (newState: ExtensionState) => {
-    setState(newState);
-    chrome.storage.local.set({ extensionState: newState });
+  const selectedTemplate = useMemo(
+    () => data.templates.find((t) => t.id === data.state.selectedTemplateId) || null,
+    [data]
+  );
+
+  const selectedEmployee = useMemo(
+    () => data.employees.find((e) => e.id === data.state.selectedEmployeeId) || null,
+    [data]
+  );
+
+  const openSettings = async () => {
+    await chrome.runtime.sendMessage({ type: 'OPEN_OPTIONS' });
   };
 
-  const handleTemplateSelect = (template: Template) => {
-    const newState = {
-      ...state,
-      selectedTemplate: template,
-      filledFields: {},
-      isEditing: false,
-      selectedEmployee: null
+  const handleTemplateSelect = async (template: Template) => {
+    const next: AppData = {
+      ...data,
+      state: {
+        ...data.state,
+        selectedTemplateId: template.id,
+        filledFields: {},
+        isEditing: false,
+        selectedEmployeeId: null
+      }
     };
-    saveState(newState);
-    setCurrentView('preview');
+    setData(await setAppData(next));
+    setView('preview');
   };
 
-  const handleStartEditing = () => {
-    const newState = {
-      ...state,
-      isEditing: true
+  const handleStartEditing = async () => {
+    if (!selectedTemplate) return;
+    const next: AppData = {
+      ...data,
+      state: {
+        ...data.state,
+        isEditing: true
+      }
     };
-    saveState(newState);
-    setCurrentView('editor');
-    
+    await setAppData(next);
     window.close();
   };
 
-  const handleBackToList = () => {
-    const newState = {
-      ...state,
-      selectedTemplate: null,
-      filledFields: {},
-      isEditing: false,
-      selectedEmployee: null
+  const handleBackToList = async () => {
+    const next: AppData = {
+      ...data,
+      state: {
+        selectedTemplateId: null,
+        filledFields: {},
+        isEditing: false,
+        selectedEmployeeId: null
+      }
     };
-    saveState(newState);
-    setCurrentView('list');
+    setData(await setAppData(next));
+    setView('list');
   };
 
-  const handleEmployeeSelect = (employee: any) => {
-    console.log("Selecionado no App:", employee);
-    if (!state.selectedTemplate) return;
-
-    const funcionarioField = state.selectedTemplate.fields.find(f => f.id === 'funcionario');
-    if (funcionarioField) {
-      const newFilledFields = {
-        ...state.filledFields,
-        funcionario: employee.name
-      };
-
-      const updatedState = {
-        ...state,
-        filledFields: {
-          ...state.filledFields,
-          funcionario: employee.name
-        },
-        selectedEmployee: employee
-      };
-
-      saveState(updatedState);
-      
-      setTimeout(() => {
-        setState((prev) => ({ ...prev }));
-      }, 50);
-    }
-  };
-
-  const handleFinishDocument = () => {
-    const newState = {
-      selectedTemplate: null,
-      filledFields: {},
-      isEditing: false,
-      employees: DEFAULT_EMPLOYEES,
-      selectedEmployee: null
+  const handleEmployeeSelect = async (employeeId: string) => {
+    if (!selectedTemplate) return;
+    const employee = data.employees.find((e) => e.id === employeeId);
+    if (!employee) return;
+    const employeeField = data.fields.find((f) => selectedTemplate.fieldIds.includes(f.id) && f.type === 'employee');
+    const filledFields = { ...data.state.filledFields };
+    if (employeeField) filledFields[employeeField.id] = employee.name;
+    const next: AppData = {
+      ...data,
+      state: {
+        ...data.state,
+        selectedEmployeeId: employeeId,
+        filledFields
+      }
     };
-    saveState(newState);
-    setCurrentView('list');
+    setData(await setAppData(next));
   };
 
-  const renderCurrentView = () => {
-    switch (currentView) {
-      case 'list':
-        return (
-          <TemplateList
-            templates={DEFAULT_TEMPLATES}
-            onTemplateSelect={handleTemplateSelect}
-          />
-        );
-      
-      case 'preview':
-        return state.selectedTemplate ? (
-          <TemplatePreview
-            template={state.selectedTemplate}
-            onStartEditing={handleStartEditing}
-            onBack={handleBackToList}
-          />
-        ) : null;
-      
-      case 'editor':
-        return state.selectedTemplate ? (
-          <TemplateEditor
-            template={state.selectedTemplate}
-            filledFields={state.filledFields}
-            onBack={handleBackToList}
-          />
-        ) : null;
-      
-      case 'signature':
-        return state.selectedTemplate ? (
-          <SignatureSelector
-            template={state.selectedTemplate}
-            filledFields={state.filledFields}
-            employees={state.employees}
-            selectedEmployee={state.selectedEmployee}
-            onEmployeeSelect={handleEmployeeSelect}
-            onFinish={handleFinishDocument}
-            onBack={handleBackToList}
-          />
-        ) : null;
-      
-      default:
-        return null;
-    }
+  const handleFinish = async () => {
+    const next: AppData = {
+      ...data,
+      state: {
+        selectedTemplateId: null,
+        filledFields: {},
+        isEditing: false,
+        selectedEmployeeId: null
+      }
+    };
+    setData(await setAppData(next));
+    setView('list');
   };
+
+  if (!loaded) {
+    return <div className="app-shell"><div className="panel"><p className="muted">Carregando...</p></div></div>;
+  }
 
   return (
-    <div className="app">
-      {renderCurrentView()}
+    <div className="app-shell">
+      <NotificationToaster />
+      {view === 'list' && (
+        <TemplateList templates={data.templates} onSelect={handleTemplateSelect} onOpenSettings={openSettings} />
+      )}
+      {view === 'preview' && selectedTemplate && (
+        <TemplatePreview
+          template={selectedTemplate}
+          fields={data.fields.filter((f) => selectedTemplate.fieldIds.includes(f.id))}
+          onBack={handleBackToList}
+          onStart={handleStartEditing}
+        />
+      )}
+      {view === 'signature' && selectedTemplate && (
+        <SignatureSelector
+          template={selectedTemplate}
+          fields={data.fields.filter((f) => selectedTemplate.fieldIds.includes(f.id))}
+          filledFields={data.state.filledFields}
+          employees={data.employees}
+          selectedEmployee={selectedEmployee}
+          onSelectEmployee={handleEmployeeSelect}
+          onFinish={handleFinish}
+          onBack={handleBackToList}
+        />
+      )}
     </div>
   );
 };

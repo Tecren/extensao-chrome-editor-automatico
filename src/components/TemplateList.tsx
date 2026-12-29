@@ -1,62 +1,47 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Template } from '../types';
-import UserManager from './UserManager';
+import configIcon from '../assets/icons/config.svg';
 
-interface TemplateListProps {
+interface Props {
   templates: Template[];
-  onTemplateSelect: (template: Template) => void;
+  onSelect: (template: Template) => void;
+  onOpenSettings: () => void;
 }
 
-const TemplateList: React.FC<TemplateListProps> = ({ templates, onTemplateSelect }) => {
-  const [managingUsers, setManagingUsers] = useState(false);
-
-  if (managingUsers) {
-    return <UserManager onBack={() => setManagingUsers(false)} />;
-  }
-
+const TemplateList: React.FC<Props> = ({ templates, onSelect, onOpenSettings }) => {
   return (
-    <div className="template-list">
-      <div className="header">
-        <h2>Modelos de Documento</h2>
-        <p>Selecione um modelo para começar</p>
-        <button className="user-icon" onClick={() => setManagingUsers(true)}>
-          <img src="/imagens/user.png" alt="Usuários" className="user-icon-img" />
-          Usuários
-        </button>
-      </div>
-      
-      <div className="templates">
-        {templates.map((template) => (
-          <div
-            key={template.id}
-            className="template-item"
-            onClick={() => onTemplateSelect(template)}
-          >
-            <div className="template-info">
-              <h3>{template.name}</h3>
-              <p>{template.description}</p>
-            </div>
-            
-            <div className="template-fields">
-              <span className="fields-count">
-                {template.fields.length} campos
-              </span>
-            </div>
-          </div>
-        ))}
-      </div>
-      
-      <div className="footer">
-        <div className="shortcuts-info">
-          <h4>Atalhos:</h4>
-          <ul>
-            <li><kbd>Ctrl+Shift+1</kbd> - Nome</li>
-            <li><kbd>Ctrl+Shift+2</kbd> - CPF</li>
-            <li><kbd>Ctrl+Shift+3</kbd> - Documento</li>
-            <li><kbd>Botão direito mouse</kbd> - Dropdown</li>
-          </ul>
+    <div className="panel">
+      <div className="panel-header">
+        <div className="panel-header-main">
+          <h1>Modelos de Documento</h1>
+          <p>Selecione um modelo para começar a preencher um documento.</p>
+        </div>
+        <div className="header-actions">
+          <button className="icon-button with-icon config-button" onClick={onOpenSettings} title="Configurações" aria-label="Configurações">
+            <span className="button-icon-mask" style={{ maskImage: `url(${configIcon})`, WebkitMaskImage: `url(${configIcon})` }} aria-hidden="true" />
+            <span>Configurações</span>
+          </button>
         </div>
       </div>
+
+      {templates.length === 0 ? (
+        <div className="empty-state">
+          <h3>Nenhum modelo configurado</h3>
+          <p>Crie campos e modelos na área de configuração para começar.</p>
+          <button className="primary-button" onClick={onOpenSettings}>Abrir Configuração</button>
+        </div>
+      ) : (
+        <div className="card-list">
+          {templates.map((template) => (
+            <div key={template.id} className="card clickable" onClick={() => onSelect(template)}>
+              <h3 className="card-title">{template.name}</h3>
+              <p className="card-subtitle">{template.description || 'Sem descrição'}</p>
+              <div className="card-meta">{template.fieldIds.length} campo{template.fieldIds.length === 1 ? '' : 's'}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
     </div>
   );
 };

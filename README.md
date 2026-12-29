@@ -1,131 +1,132 @@
-# Editor de Texto com Templates - Extensão Chrome
+# Editor Automático de Modelos
+**Version:** v2  
+**Language:** PT-BR
 
-Uma extensão do Chrome desenvolvida para o setor de Imposição de Penalidades da Ciretran de Araranguá, permite criar e preencher documentos usando templates pré-definidos com atalhos de teclado e/ou um Dropdown.
+**Editor Automático de Modelos** is a Chrome extension for creating and filling reusable document templates. It lets you define custom fields, compose documents with placeholders, and populate them using text selected on webpages. By turning repetitive copy-and-paste into a guided workflow, it reduces manual work and speeds up document preparation.
 
-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+## Features
 
-## Funcionalidades
+- **Employee registration and management**: Register employees with name and position, and edit or remove them from the configuration page.
+- **Custom field creation and management**: Define fields with a label, key, placeholder, type (`text`, `cpf`, `date`, or `employee`), required flag, and optional append mode.
+- **Document template creation and editing**: Create templates with a name, description, header, body, and footer, and choose which fields belong to each template.
+- **Quill-based text editing**: Format document content with font, size, bold, alignment, lists, indentation, and other toolbar options.
+- **Placeholder insertion and automatic replacement**: Insert field placeholders such as `<<field_key>>` at the cursor and replace them automatically when values are filled.
+- **Custom `Ctrl + Right-Click` workflow**: Select text on any webpage and open the field menu with `Ctrl + Right-Click` to assign the selection to a field of the active template.
+- **Automatic date handling**: `date` fields are filled automatically with the current date formatted in full.
+- **Employee selection and signing workflow**: Templates with an `employee` field let you select the responsible signer from the registered employees before generating the final document.
+- **JSON data export and import**: Export employees, fields, and templates to a versioned JSON backup file and restore it on another browser or computer.
 
-- **Templates Pré-definidos**: Lista de modelos de documento prontos para uso
-- **Preenchimento por Atalhos**: Use atalhos de teclado ou de mouse para preencher campos automaticamente
-- **Captura de Texto**: Selecione texto em qualquer página e preencha campos instantaneamente
-- **Editor Visual**: Visualização em tempo real do documento sendo preenchido
-- **Sistema de Assinatura**: Selecione funcionários para assinar documentos
-- **Sistema de Data automatica**: Adiciona a data atual já formatada
+## Technologies
 
-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+- **TypeScript**/**JavaScript**.
+- **HTML**/**CSS**.
+- **React 18**.
+- **Quill.js**.
+- **Sonner**.
+- **Webpack 5**.
 
-## Tecnologias Utilizadas
+## Project Structure
 
-- **Frontend**: React + TypeScript
-- **Editor**: Quill.js para visualização de documentos
-- **Estilização**: CSS puro
-- **Build**: Webpack 5
-- **Extensão**: Chrome Extension Manifest V3
-
-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
-
-## Como Usar
-
-### 1. Selecione um Template
-- Clique no ícone da extensão na barra de ferramentas
-- Escolha um template da lista disponível
-- Visualize a prévia do documento
-
-### 2. Edite o Documento
-- Clique no botão "Editar" na prévia
-- A extensão será fechada e você retornará à página web
-- Navegue para qualquer site e selecione o texto desejado
-- Use os atalhos de teclado para preencher os campos:
-
-#### Atalhos Disponíveis:
-- `Ctrl+Shift+1` - Nome do Condutor
-- `Ctrl+Shift+2` - CPF
-- `Ctrl+Shift+3` - Número do Documento  
-- `borão direito mouse` - Os demais campos tem que ser preenchidos com o dropdown
-
-
-### 3. Finalizando o Documento
-- Após preencher todos os campos, clique novamente no ícone da extensão
-- O documento preenchido será exibido
-- Selecione um funcionário para assinar (se nescessário)
-- Clique em "Finalizar Documento"
-
-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
-
-## Estrutura do Projeto
-
-```
-chrome-text-editor-extension/
+```text
+.
 ├── public/
-│   ├── manifest.json
-│   ├── imagens/
-│   ├── styles/
-│   └── icons/
+│   ├── icons/                  Extension icons (16, 32, 48, 128 px)
+│   ├── images/                 Interface screenshots used in this README
+│   ├── styles/print.css        Print stylesheet for generated documents
+│   └── manifest.json           Chrome Extension Manifest V3 configuration
 ├── src/
-│   ├── components/
-│   │   ├── App.tsx
-│   │   ├── FieldDropdown.tsx
-│   │   ├── TemplateList.tsx
-│   │   ├── TemplatePreview.tsx
-│   │   ├── TemplateEditor.tsx
-│   │   └── SignatureSelector.tsx
-│   ├── scripts/
-│   │   ├── background.ts
-│   │   └── content.ts
-│   ├── styles/
-│   │   ├── base.css
-│   │   ├── header.css
-│   │   ├── others.css
-│   │   ├── scrollbar.css
-│   │   ├── signatureSelector.css
-│   │   ├── templateEditor.css
-│   │   ├── templateList.css
-│   │   └── templatePreview.css    
-│   ├── types/
-│   │   └── index.ts
-│   ├── utils/
-│   │   ├── formatCPF.ts
-│   │   └── formatters.ts
-│   ├── popup.tsx
-│   └── popup.html
-├── dist/
-├── package.json
-├── tsconfig.json
-├── webpack.config.js
-└── README.md
+│   ├── assets/
+│   │   ├── gifs/               Instructional GIFs for the Home screen
+│   │   ├── icons/              SVG icons used in the interface
+│   │   └── images/             Extension logo image
+│   ├── components/             React UI components (popup and options screens)
+│   ├── scripts/                Background service worker and content script
+│   ├── styles/                 Global CSS and Sonner notification styles
+│   ├── types/                  Shared TypeScript types and asset declarations
+│   ├── utils/                  Storage, backup, formatting, and rendering helpers
+│   ├── options.html            Options page HTML
+│   ├── options.tsx             Options page entry point
+│   ├── popup.html              Popup HTML
+│   └── popup.tsx               Popup entry point
+├── scripts/
+│   └── package.js              Creates extension.zip from the production build
+├── docs/                       Privacy policy page (index.html and index.md)
+├── dist/                       Generated extension build (loaded into Chrome)
+├── package.json                Dependencies and npm scripts
+├── tsconfig.json               TypeScript configuration
+└── webpack.config.js           Webpack build configuration
 ```
 
-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+## Installation and Build
 
-## Galeria do projeto
+### Prerequisites
 
-![Tela Inicial](src/imagens/1-tela-inicial.png)
+- Node.js and npm
+- Google Chrome
 
-![Tela do Modelo](src/imagens/2-tela-modelo.png)
+### Install dependencies
 
-![Tela da Assinatura](src/imagens/3-tela-assinatura.png)
-
-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
-
-## Instalação e Build
-
-### Instale as dependências
 ```bash
+git clone <repository-url>
 npm install
 ```
 
-### Faça o build da extensão
+### Development
+
+Run Webpack in watch mode to rebuild on file changes:
+
+```bash
+npm run dev
+```
+
+### Production build
+
+Generate the production extension in `dist/`:
+
 ```bash
 npm run build
 ```
 
-### Carregue a extensão no Chrome
+### Load the extension in Google Chrome
 
-1. Abra o Chrome e vá para `chrome://extensions/`
-2. Ative o "Modo do desenvolvedor" no canto superior direito
-3. Clique em "Carregar sem compactação"
-4. Selecione a pasta `dist` do projeto
-5. A extensão será instalada e aparecerá na barra de ferramentas
+1. Open Chrome and go to `chrome://extensions/`.
+2. Enable **Developer mode** in the top-right corner.
+3. Click **Load unpacked**.
+4. Select the generated `dist/` folder.
+5. The extension will appear in the toolbar and its options page will open on first install.
 
-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+## Gallery
+
+<table>
+  <tr>
+    <td align="center">
+      <strong>Employee registration</strong><br>
+      <img src="public/images/tela_funcionarios.png" alt="Employee registration screen"><br>
+      Register the employees who can sign generated documents.
+    </td>
+    <td align="center">
+      <strong>Custom fields</strong><br>
+      <img src="public/images/tela_campos.png" alt="Custom field management screen"><br>
+      Create fields and generate the placeholders used in templates.
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <strong>Document templates</strong><br>
+      <img src="public/images/tela_modelos.png" alt="Document template editor screen"><br>
+      Compose formatted templates and insert placeholders at the cursor.
+    </td>
+    <td align="center">
+      <strong>Extension popup</strong><br>
+      <img src="public/images/extensao_1.png" alt="Extension popup screen"><br>
+      Browse available templates and open the configuration page.
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <strong>Popup document view</strong><br>
+      <img src="public/images/extensao_2.png" alt="Popup document review screen"><br>
+      Preview a template, start filling it, or review and print the finished document.
+    </td>
+  </tr>
+</table>
