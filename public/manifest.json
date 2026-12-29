@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Editor Automático de Modelos",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Preencha modelos de documentos com campos configuráveis e texto capturado.",
   "action": {
     "default_popup": "popup.html",
@@ -16,7 +16,7 @@
   "background": {
     "service_worker": "background.js"
   },
-  "permissions": ["storage", "activeTab"],
+  "permissions": ["storage"],
   "host_permissions": ["<all_urls>"],
   "content_scripts": [
     {

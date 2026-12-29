@@ -8,8 +8,7 @@ A extensão **Editor de Texto com Templates** **não coleta nenhuma informação
 
 ### Tipos de dados acessados:
 - `chrome.storage.local`: para guardar o funcionário selecionado e o template.
-- `activeTab`: apenas para modificar o conteúdo de documentos no Google Docs, conforme o uso direto do usuário.
-- Permissões de host: `*://docs.google.com/*`
+- Permissões de host: `all_urls` para permitir copiar dados de diferentes páginas web.
 
 ## 2. Como Usamos as Informações
 
